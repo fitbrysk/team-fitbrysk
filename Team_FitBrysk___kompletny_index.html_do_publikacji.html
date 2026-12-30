@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team FitBrysk | Panel Trenera Personalnego</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Barlow Condensed', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            lime: '#a3e635',
+                            limeDark: '#84cc16',
+                            dark: '#090b0f',
+                            card: '#11151d',
+                            cardHover: '#171c26',
+                            border: '#1f2633',
+                            amber: '#f59e0b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #090b0f; }
+        ::-webkit-scrollbar-thumb { background: #232b3b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a3e635; }
+        body { background-color: #090b0f; color: #f3f4f6; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+        .glass-panel { background: rgba(17, 21, 29, 0.85); backdrop-filter: blur(12px); border: 1px solid #1f2633; }
+        .neon-glow { box-shadow: 0 0 20px rgba(163, 230, 53, 0.15); }
+        .fade-in { animation: fadeIn 0.25s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        @media print {
+            body { background: #ffffff !important; color: #000000 !important; }
+            aside, header, .no-print { display: none !important; }
+            main { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+            .print-card { background: #f9fafb !important; border: 1px solid #d1d5db !important; color: #111827 !important; break-inside: avoid; }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-brand-lime selection:text-black">
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <div class="min-h-screen flex flex-col lg:flex-row">
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-brand-card border-r border-brand-border transform -translate-x-full lg:translate-x-0 transition-transform duration-300 flex flex-col justify-between">
+            <div>
+                <div class="p-6 border-b border-brand-border flex items-center justify-between">
+                    <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
+                        <div id="brand-logo-container" class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-lime to-emerald-500 flex items-center justify-center shadow-lg shadow-lime-500/20 overflow-hidden shrink-0">
+                            <svg viewBox="0 0 40 40" class="w-7 h-7 text-black" fill="currentColor">
+                                <path d="M8 10h24v5H22.5v17h-5V15H8v-5z"/>
+                                <path d="M12 22l4-4 3 3 9-9 2.5 2.5L19 26l-7-4z" opacity="0.85"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="font-display font-extrabold text-xl tracking-wider leading-none text-white">TEAM <span class="text-brand-lime">FITBRYSK</span></h1>
+                            <p class="text-[10px] tracking-[0.2em] text-gray-400 uppercase mt-1 font-semibold">FitBrysk Coaching</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleMobileSidebar()" class="lg:hidden text-gray-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <nav class="p-4 space-y-1.5">
+                    <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Panel Sterowania</p>
+                    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Pulpit & Klient</span></button>
+                    <button onclick="switchTab('diet')" data-tab="diet" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all"><i data-lucide="utensils" class="w-4 h-4"></i><span>Kreator Jadłospisu</span></button>
+                    <button onclick="switchTab('recipes')" data-tab="recipes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all"><i data-lucide="book-open" class="w-4 h-4"></i><span>Baza Przepisów</span><span id="recipe-count-badge" class="ml-auto text-[11px] bg-brand-border text-gray-300 px-2 py-0.5 rounded-full">0</span></button>
+                    <button onclick="switchTab('workouts')" data-tab="workouts" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all"><i data-lucide="dumbbell" class="w-4 h-4"></i><span>Plany Treningowe</span></button>
+                    <button onclick="switchTab('supplements')" data-tab="supplements" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all"><i data-lucide="pill" class="w-4 h-4"></i><span>Suplementacja</span></button>
+                    <button onclick="switchTab('progress')" data-tab="progress" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all"><i data-lucide="trending-down" class="w-4 h-4"></i><span>Progres & Raport</span></button>
+                    <div class="pt-4 mt-4 border-t border-brand-border">
+                        <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2">Personalizacja</p>
+                        <button onclick="switchTab('branding')" data-tab="branding" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all"><i data-lucide="palette" class="w-4 h-4"></i><span>Branding & Ustawienia</span></button>
+                    </div>
+                </nav>
+            </div>
+            <div class="p-4 border-t border-brand-border space-y-3">
+                <div class="bg-brand-dark rounded-xl p-3 border border-brand-border">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-gray-300 flex items-center gap-1.5"><i data-lucide="eye" class="w-3.5 h-3.5 text-brand-lime"></i> Tryb widoku</span>
+                        <span id="view-mode-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-lime-500/20 text-brand-lime font-bold uppercase">Trener</span>
+                    </div>
+                    <button onclick="toggleClientView()" id="toggle-view-btn" class="w-full py-2 rounded-lg text-xs font-semibold bg-brand-border hover:bg-gray-700 text-white transition-colors flex items-center justify-center gap-2"><i data-lucide="user-check" class="w-3.5 h-3.5"></i><span>Przełącz na Podgląd Klienta</span></button>
+                </div>
+            </div>
+        </aside>
+
+        <div id="sidebar-overlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+
+        <div class="flex-1 lg:ml-64 flex flex-col min-h-screen">
+            <header class="sticky top-0 z-20 glass-panel border-b border-brand-border px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-lg bg-brand-border text-gray-200 hover:text-white"><i data-lucide="menu" class="w-5 h-5"></i></button>
+                    <div>
+                        <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Aktywny podopieczny</p>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <select id="client-selector" onchange="handleClientChange(this.value)" class="bg-transparent text-white font-display font-bold text-lg sm:text-xl tracking-wide focus:outline-none cursor-pointer pr-2"></select>
+                            <button onclick="openModal('new-client-modal')" class="trainer-only text-xs bg-brand-border hover:bg-brand-lime hover:text-black text-gray-300 p-1.5 rounded-lg transition-colors" title="Dodaj nowego klienta"><i data-lucide="user-plus" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div id="client-view-banner" class="hidden items-center gap-2 bg-amber-500/15 border border-amber-500/40 text-amber-400 px-3 py-1.5 rounded-xl text-xs font-semibold"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span>Podgląd Klienta</span></div>
+                    <button onclick="window.print()" class="no-print flex items-center gap-2 bg-brand-border hover:bg-gray-700 text-gray-200 text-xs font-semibold px-3.5 py-2 rounded-xl transition-colors"><i data-lucide="printer" class="w-4 h-4"></i><span class="hidden sm:inline">Drukuj / PDF</span></button>
+                    <button onclick="toggleClientView()" class="sm:hidden flex items-center gap-1.5 bg-brand-lime text-black text-xs font-bold px-3 py-2 rounded-xl"><i data-lucide="eye" class="w-3.5 h-3.5"></i><span id="mobile-view-label">Klient</span></button>
+                </div>
+            </header>
+
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+                <section id="tab-dashboard" class="tab-content space-y-6 fade-in">
+                    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#141a24] via-[#11151d] to-[#1a2216] border border-brand-border p-6 sm:p-8">
+                        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                            <div>
+                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-lime/15 border border-brand-lime/30 text-brand-lime text-xs font-bold uppercase tracking-wider mb-3"><span class="w-2 h-2 rounded-full bg-brand-lime animate-pulse"></span>Team FitBrysk • Plan Aktywny</div>
+                                <h2 id="dash-client-name" class="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-wide">Przemek S.</h2>
+                                <p id="dash-client-goal" class="text-gray-400 mt-1 text-sm sm:text-base">Cel: Redukcja / Rekompozycja</p>
+                            </div>
+                            <div class="flex flex-wrap gap-3">
+                                <button onclick="switchTab('diet')" class="bg-brand-lime hover:bg-brand-limeDark text-black font-bold text-sm px-5 py-2.5 rounded-xl transition-all">Zobacz Jadłospis</button>
+                                <button onclick="switchTab('workouts')" class="bg-brand-border hover:bg-gray-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition-all">Plan Treningowy</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="print-card bg-brand-card border border-sky-500/30 rounded-2xl p-5 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Nawodnienie (dzisiaj)</span>
+                                <span id="habit-water-pct" class="text-[11px] font-bold bg-sky-500/15 text-sky-400 px-2.5 py-0.5 rounded-full">0%</span>
+                            </div>
+                            <div class="flex items-baseline gap-1.5">
+                                <span id="habit-water-val" class="font-display font-extrabold text-3xl text-white">0</span>
+                                <span id="habit-water-target" class="text-sm text-gray-400">/ 3000 ml</span>
+                            </div>
+                            <div class="w-full bg-brand-dark h-2 rounded-full overflow-hidden"><div id="habit-water-bar" class="bg-sky-400 h-full rounded-full" style="width:0%"></div></div>
+                            <div class="no-print flex gap-2">
+                                <button onclick="addHabitWater(250)" class="flex-1 bg-sky-500/15 hover:bg-sky-500 text-sky-400 hover:text-white border border-sky-500/30 text-xs font-bold py-2 rounded-xl">+250 ml</button>
+                                <button onclick="addHabitWater(500)" class="flex-1 bg-sky-500/15 hover:bg-sky-500 text-sky-400 hover:text-white border border-sky-500/30 text-xs font-bold py-2 rounded-xl">+500 ml</button>
+                                <button onclick="resetHabitWater()" class="px-3 bg-brand-border text-gray-300 text-xs font-bold py-2 rounded-xl">Reset</button>
+                            </div>
+                        </div>
+
+                        <div class="print-card bg-brand-card border border-amber-500/30 rounded-2xl p-5 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Dzienne kroki (NEAT)</span>
+                                <span id="habit-steps-pct" class="text-[11px] font-bold bg-amber-500/15 text-amber-400 px-2.5 py-0.5 rounded-full">0%</span>
+                            </div>
+                            <div class="flex items-baseline gap-1.5">
+                                <span id="habit-steps-val" class="font-display font-extrabold text-3xl text-white">0</span>
+                                <span id="habit-steps-target" class="text-sm text-gray-400">/ 10 000 kroków</span>
+                            </div>
+                            <div class="w-full bg-brand-dark h-2 rounded-full overflow-hidden"><div id="habit-steps-bar" class="bg-amber-400 h-full rounded-full" style="width:0%"></div></div>
+                            <div class="no-print flex gap-2">
+                                <button onclick="addHabitSteps(1000)" class="flex-1 bg-amber-500/15 hover:bg-amber-500 text-amber-400 hover:text-black border border-amber-500/30 text-xs font-bold py-2 rounded-xl">+1 000</button>
+                                <button onclick="addHabitSteps(2500)" class="flex-1 bg-amber-500/15 hover:bg-amber-500 text-amber-400 hover:text-black border border-amber-500/30 text-xs font-bold py-2 rounded-xl">+2 500</button>
+                                <button onclick="resetHabitSteps()" class="px-3 bg-brand-border text-gray-300 text-xs font-bold py-2 rounded-xl">Reset</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="print-card bg-brand-card border border-brand-border rounded-2xl p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-display font-bold text-xl text-white">Dzisiejszy Jadłospis</h3>
+                                <button onclick="switchTab('diet')" class="text-xs font-semibold text-brand-lime hover:underline">Pełny widok →</button>
+                            </div>
+                            <div id="dash-meals-preview" class="space-y-3"></div>
+                        </div>
+                        <div class="print-card bg-brand-card border border-brand-border rounded-2xl p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-display font-bold text-xl text-white">Najbliższy Trening</h3>
+                                <button onclick="switchTab('workouts')" class="text-xs font-semibold text-brand-lime hover:underline">Otwórz plan →</button>
+                            </div>
+                            <div id="dash-workout-preview" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-diet" class="tab-content hidden space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                        <div>
+                            <h2 class="font-display font-extrabold text-3xl text-white tracking-wide">KREATOR <span class="text-brand-lime">JADŁOSPISU</span></h2>
+                            <p class="text-gray-400 text-sm mt-1">Odznaczaj zjedzone posiłki i zarządzaj listą zakupów.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="no-print inline-flex bg-brand-dark border border-brand-border rounded-xl p-1">
+                                <button id="dt-btn" onclick="setDayType('DT')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-lime text-black">DT</button>
+                                <button id="dnt-btn" onclick="setDayType('DNT')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-400">DNT (-200 kcal)</button>
+                            </div>
+                            <button onclick="openShoppingListModal()" class="no-print bg-emerald-500/15 hover:bg-emerald-500 text-emerald-400 hover:text-black border border-emerald-500/40 font-bold text-xs px-3.5 py-2.5 rounded-xl">Lista zakupów</button>
+                            <button onclick="resetEatenMeals()" class="no-print bg-brand-card border border-brand-border text-gray-200 font-semibold text-xs px-3.5 py-2.5 rounded-xl">Resetuj dzień</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="print-card bg-brand-card border border-brand-lime/30 rounded-2xl p-5">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-brand-lime">Zjedzone dzisiaj</span>
+                                <span id="eaten-count-badge" class="text-[11px] font-bold bg-brand-lime/15 text-brand-lime px-2.5 py-0.5 rounded-full">0 / 0</span>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="eaten-kcal-val" class="font-display font-extrabold text-4xl text-white">0</span>
+                                <span id="eaten-kcal-target" class="text-sm text-gray-400">/ 2400 kcal</span>
+                            </div>
+                            <div class="w-full bg-brand-dark h-2 rounded-full mt-3 overflow-hidden"><div id="eaten-kcal-bar" class="bg-brand-lime h-full rounded-full" style="width:0%"></div></div>
+                        </div>
+                        <div class="print-card bg-brand-card border border-brand-border rounded-2xl p-5">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Pozostało do zjedzenia</span>
+                                <span id="remaining-status-badge" class="text-[11px] font-bold bg-brand-border text-gray-300 px-2.5 py-0.5 rounded-full">Do zrealizowania</span>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="rem-kcal-val" class="font-display font-extrabold text-4xl text-amber-400">2400</span>
+                                <span class="text-sm text-gray-400">kcal</span>
+                            </div>
+                            <div class="w-full bg-brand-dark h-2 rounded-full mt-3 overflow-hidden"><div id="rem-kcal-bar" class="bg-amber-400 h-full rounded-full" style="width:100%"></div></div>
+                        </div>
+                    </div>
+
+                    <div id="meals-container" class="space-y-4"></div>
+                </section>
+
+                <section id="tab-recipes" class="tab-content hidden space-y-6 fade-in">
+                    <h2 class="font-display font-extrabold text-3xl text-white">BAZA <span class="text-brand-lime">PRZEPISÓW</span></h2>
+                    <div id="recipes-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+                </section>
+
+                <section id="tab-workouts" class="tab-content hidden space-y-6 fade-in">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display font-extrabold text-3xl text-white">PLANY <span class="text-brand-lime">TRENINGOWE</span></h2>
+                    </div>
+                    <div id="workout-days-tabs" class="flex flex-wrap gap-2"></div>
+                    <div id="workout-day-summary-card" class="print-card bg-brand-card border border-brand-lime/35 rounded-2xl p-5 space-y-3"></div>
+                    <div id="workout-exercises-list" class="space-y-4"></div>
+                </section>
+
+                <section id="tab-supplements" class="tab-content hidden space-y-6 fade-in">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h2 class="font-display font-extrabold text-3xl text-white">PLAN <span class="text-brand-lime">SUPLEMENTACJI</span></h2>
+                        <button onclick="openNewSupplementModal()" class="trainer-only bg-brand-lime text-black font-bold text-xs px-4 py-2.5 rounded-xl">+ Dodaj suplement</button>
+                    </div>
+                    <div id="supplements-container" class="grid grid-cols-1 lg:grid-cols-3 gap-5"></div>
+                </section>
+
+                <section id="tab-progress" class="tab-content hidden space-y-6 fade-in">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h2 class="font-display font-extrabold text-3xl text-white">PROGRES & <span class="text-brand-lime">RAPORTY</span></h2>
+                        <button onclick="openModal('new-progress-modal')" class="bg-brand-lime text-black font-bold text-xs px-4 py-2.5 rounded-xl">+ Dodaj raport tygodniowy</button>
+                    </div>
+                    <div id="progress-kpi-grid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3"></div>
+                    <div class="print-card bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
+                        <div id="progress-metric-tabs" class="flex flex-wrap gap-1.5"></div>
+                        <div class="h-64 relative w-full"><canvas id="progressChart"></canvas></div>
+                    </div>
+                    <div class="print-card bg-brand-card border border-brand-border rounded-2xl overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-brand-dark text-gray-400 uppercase">
+                                <tr>
+                                    <th class="px-4 py-3">Data</th><th class="px-4 py-3">Waga</th><th class="px-4 py-3">Klatka</th><th class="px-4 py-3">Talia</th><th class="px-4 py-3">Brzuch</th><th class="px-4 py-3">Biceps</th><th class="px-4 py-3">Udo</th><th class="px-4 py-3">Łydka</th>
+                                </tr>
+                            </thead>
+                            <tbody id="progress-table-body" class="divide-y divide-brand-border/60"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="tab-branding" class="tab-content hidden space-y-6 fade-in">
+                    <h2 class="font-display font-extrabold text-3xl text-white">BRANDING & <span class="text-brand-lime">USTAWIENIA</span></h2>
+                    <div class="bg-brand-card border border-brand-border rounded-2xl p-6 space-y-4 max-w-xl">
+                        <h3 class="font-display font-bold text-xl text-white">Cele klienta</h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div><label class="text-xs text-gray-400">Kalorie</label><input id="setting-kcal" type="number" class="w-full bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white"></div>
+                            <div><label class="text-xs text-gray-400">Białko (g)</label><input id="setting-p" type="number" class="w-full bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white"></div>
+                            <div><label class="text-xs text-gray-400">Węgle (g)</label><input id="setting-c" type="number" class="w-full bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white"></div>
+                            <div><label class="text-xs text-gray-400">Tłuszcze (g)</label><input id="setting-f" type="number" class="w-full bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white"></div>
+                            <div><label class="text-xs text-sky-400">Cel wody (ml)</label><input id="setting-water" type="number" class="w-full bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white"></div>
+                            <div><label class="text-xs text-amber-400">Cel kroków</label><input id="setting-steps" type="number" class="w-full bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white"></div>
+                        </div>
+                        <button onclick="saveClientGoals()" class="bg-brand-lime text-black font-bold text-xs px-5 py-2.5 rounded-xl">Zapisz cele</button>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modale -->
+    <div id="shopping-list-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+        <div class="bg-brand-card border border-brand-border rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="p-5 border-b border-brand-border flex items-center justify-between">
+                <h3 class="font-display font-bold text-xl text-white">Lista zakupów</h3>
+                <button onclick="closeModal('shopping-list-modal')" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="px-5 pt-4 flex gap-2">
+                <button id="shop-1d-btn" onclick="renderShoppingList(1)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-lime text-black">Na 1 dzień</button>
+                <button id="shop-7d-btn" onclick="renderShoppingList(7)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-dark border border-brand-border text-gray-300">Na 7 dni</button>
+            </div>
+            <form onsubmit="handleAddCustomShoppingItem(event)" class="px-5 pt-3 flex gap-2">
+                <input id="shop-custom-input" placeholder="Dodaj własny produkt..." class="flex-1 bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-xs text-white">
+                <button type="submit" class="bg-brand-lime text-black font-bold text-xs px-3.5 py-2 rounded-xl">+ Dodaj</button>
+            </form>
+            <div id="shopping-list-items" class="p-5 overflow-y-auto space-y-2"></div>
+        </div>
+    </div>
+
+    <div id="supplement-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+        <div class="bg-brand-card border border-brand-border rounded-2xl max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-xl text-white">Dodaj suplement</h3>
+                <button onclick="closeModal('supplement-modal')" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleSaveSupplement(event)" class="space-y-3">
+                <input id="sup-name" required placeholder="Nazwa" class="w-full bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white">
+                <input id="sup-dose" required placeholder="Dawka (np. 5g)" class="w-full bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white">
+                <select id="sup-time" class="w-full bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white">
+                    <option>Rano / Do śniadania</option>
+                    <option>Okołotreningowo</option>
+                    <option>Wieczorem / Przed snem</option>
+                </select>
+                <button type="submit" class="w-full bg-brand-lime text-black font-bold py-2.5 rounded-xl">Zapisz</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="new-progress-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+        <div class="bg-brand-card border border-brand-border rounded-2xl max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-xl text-white">Nowy raport tygodniowy</h3>
+                <button onclick="closeModal('new-progress-modal')" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleAddProgress(event)" class="grid grid-cols-2 gap-3">
+                <input id="pr-date" type="date" required class="col-span-2 bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white">
+                <input id="pr-weight" type="number" step="0.1" required placeholder="Waga (kg)" class="bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white">
+                <input id="pr-chest" type="number" step="0.1" required placeholder="Klatka (cm)" class="bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white">
+                <input id="pr-waist" type="number" step="0.1" required placeholder="Talia (cm)" class="bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white">
+                <input id="pr-belly" type="number" step="0.1" required placeholder="Brzuch (cm)" class="bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white">
+                <input id="pr-biceps" type="number" step="0.1" required placeholder="Biceps (cm)" class="bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white">
+                <input id="pr-thigh" type="number" step="0.1" required placeholder="Udo (cm)" class="bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white">
+                <input id="pr-calf" type="number" step="0.1" required placeholder="Łydka (cm)" class="col-span-2 bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white">
+                <button type="submit" class="col-span-2 bg-brand-lime text-black font-bold py-2.5 rounded-xl">Zapisz raport</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="new-client-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+        <div class="bg-brand-card border border-brand-border rounded-2xl max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-xl text-white">Nowy klient</h3>
+                <button onclick="closeModal('new-client-modal')" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleAddNewClient(event)" class="space-y-3">
+                <input id="nc-name" required placeholder="Imię" class="w-full bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white">
+                <input id="nc-goal" required placeholder="Cel" class="w-full bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-sm text-white">
+                <button type="submit" class="w-full bg-brand-lime text-black font-bold py-2.5 rounded-xl">Dodaj</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'team_fitbrysk_prod_v1';
+        const MEAL_NAMES = ['Śniadanie', 'II Śniadanie', 'Obiad', 'Posiłek po treningu', 'Kolacja'];
+        const SUPPLEMENT_TIMES = ['Rano / Do śniadania', 'Okołotreningowo', 'Wieczorem / Przed snem'];
+        const PROGRESS_METRICS = [
+            { key: 'weight', label: 'Waga', unit: 'kg', color: '#a3e635' },
+            { key: 'chest', label: 'Klatka', unit: 'cm', color: '#2dd4bf' },
+            { key: 'waist', label: 'Talia', unit: 'cm', color: '#38bdf8' },
+            { key: 'belly', label: 'Brzuch', unit: 'cm', color: '#f59e0b' },
+            { key: 'biceps', label: 'Biceps', unit: 'cm', color: '#a78bfa' },
+            { key: 'thigh', label: 'Udo', unit: 'cm', color: '#fb7185' },
+            { key: 'calf', label: 'Łydka', unit: 'cm', color: '#f97316' }
+        ];
+
+        const DEFAULT_DATA = {
+            activeClientId: 'c1',
+            recipes: [
+                { id: 'r1', name: 'Owsianka białkowa z borówkami', category: 'Słodkie', time: '10 min', kcal: 485, p: 36, c: 62, f: 10, ingredients: ['70g płatków owsianych', '30g WPC', '100g borówek'] },
+                { id: 'r2', name: 'Kurczak teriyaki z ryżem', category: 'Wytrawne', time: '20 min', kcal: 620, p: 52, c: 76, f: 11, ingredients: ['200g piersi z kurczaka', '90g ryżu', '150g brokułów'] }
+            ],
+            clients: [{
+                id: 'c1', name: 'Przemek S.', goal: 'Redukcja / Rekompozycja',
+                targets: { kcal: 2400, p: 180, c: 260, f: 70 },
+                habits: { water: 1500, waterTarget: 3000, steps: 6200, stepsTarget: 10000 },
+                customShopping: [],
+                meals: {
+                    'Śniadanie': [{ id: 'm1', name: 'Owsianka białkowa z borówkami', kcal: 485, p: 36, c: 62, f: 10, eaten: false }],
+                    'II Śniadanie': [], 'Obiad': [{ id: 'm2', name: 'Kurczak teriyaki z ryżem', kcal: 620, p: 52, c: 76, f: 11, eaten: false }],
+                    'Posiłek po treningu': [], 'Kolacja': []
+                },
+                workoutDays: [{
+                    id: 'd1', name: 'Dzień 1: Plecy & Biceps',
+                    exercises: [{ id: 'e1', name: 'Podciąganie na drążku', sets: '4 x 8-10', tempo: '90s', muscle: 'Plecy', method: 'Back off set' }]
+                }],
+                supplements: [
+                    { id: 's1', name: 'Witamina D3 + K2', dose: '4000 IU', time: 'Rano / Do śniadania', taken: false },
+                    { id: 's2', name: 'Kreatyna Monohydrat', dose: '5g', time: 'Okołotreningowo', taken: false }
+                ],
+                progress: [
+                    { id: 'p1', date: '2026-12-09', weight: 83.8, chest: 104.8, waist: 86.2, belly: 90.5, biceps: 39.1, thigh: 59.8, calf: 38.8 },
+                    { id: 'p2', date: '2026-12-16', weight: 83.1, chest: 104.6, waist: 85.4, belly: 89.4, biceps: 39.3, thigh: 59.5, calf: 38.7 }
+                ]
+            }]
+        };
+
+        let appData = loadData();
+        let activeTab = 'dashboard';
+        let activeDayType = 'DT';
+        let activeWorkoutDayId = null;
+        let activeProgressMetric = 'all';
+        let isClientView = false;
+        let progressChart = null;
+        let currentShoppingDays = 1;
+
+        function loadData() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || JSON.parse(JSON.stringify(DEFAULT_DATA)); }
+            catch { return JSON.parse(JSON.stringify(DEFAULT_DATA)); }
+        }
+        function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+        function getClient() { return appData.clients.find(c => c.id === appData.activeClientId) || appData.clients[0]; }
+        function showToast(msg) {
+            const box = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'bg-brand-card border-l-4 border-brand-lime text-white px-4 py-3 rounded-xl shadow-xl text-sm';
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 2500);
+        }
+        function openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); lucide.createIcons(); }
+        function closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
+        function toggleMobileSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); document.getElementById('sidebar-overlay').classList.toggle('hidden'); }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.tab-content').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.className = b.dataset.tab === tab
+                    ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-brand-lime text-black'
+                    : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white';
+            });
+            if (window.innerWidth < 1024) { document.getElementById('sidebar').classList.add('-translate-x-full'); document.getElementById('sidebar-overlay').classList.add('hidden'); }
+            renderAll();
+        }
+
+        function toggleClientView() {
+            isClientView = !isClientView;
+            document.getElementById('view-mode-badge').textContent = isClientView ? 'Klient' : 'Trener';
+            document.querySelectorAll('.trainer-only').forEach(el => el.classList.toggle('hidden', isClientView));
+            renderAll();
+        }
+
+        function handleClientChange(id) { appData.activeClientId = id; saveData(); renderAll(); }
+        function handleAddNewClient(e) {
+            e.preventDefault();
+            const c = getClient();
+            const id = 'c-' + Date.now();
+            appData.clients.push({
+                id, name: document.getElementById('nc-name').value.trim(), goal: document.getElementById('nc-goal').value.trim(),
+                targets: { ...c.targets }, habits: { water: 0, waterTarget: 3000, steps: 0, stepsTarget: 10000 },
+                customShopping: [], meals: { 'Śniadanie': [], 'II Śniadanie': [], 'Obiad': [], 'Posiłek po treningu': [], 'Kolacja': [] },
+                workoutDays: [{ id: 'd1', name: 'Dzień 1: Full Body', exercises: [] }], supplements: [], progress: []
+            });
+            appData.activeClientId = id; saveData(); closeModal('new-client-modal'); e.target.reset(); renderAll(); showToast('Dodano klienta');
+        }
+
+        function addHabitWater(ml) { const h = getClient().habits; h.water = Math.max(0, h.water + ml); saveData(); renderDashboard(); }
+        function resetHabitWater() { getClient().habits.water = 0; saveData(); renderDashboard(); }
+        function addHabitSteps(s) { const h = getClient().habits; h.steps = Math.max(0, h.steps + s); saveData(); renderDashboard(); }
+        function resetHabitSteps() { getClient().habits.steps = 0; saveData(); renderDashboard(); }
+
+        function setDayType(t) { activeDayType = t; renderDiet(); }
+        function toggleMealEaten(meal, id) {
+            const item = (getClient().meals[meal] || []).find(i => i.id === id);
+            if (item) { item.eaten = !item.eaten; saveData(); renderDiet(); }
+        }
+        function resetEatenMeals() { Object.values(getClient().meals).forEach(l => l.forEach(i => i.eaten = false)); saveData(); renderDiet(); }
+
+        function openShoppingListModal() { openModal('shopping-list-modal'); renderShoppingList(currentShoppingDays); }
+        function handleAddCustomShoppingItem(e) {
+            e.preventDefault();
+            const inp = document.getElementById('shop-custom-input');
+            if (!inp.value.trim()) return;
+            getClient().customShopping.unshift({ id: 'sh-' + Date.now(), name: inp.value.trim() });
+            saveData(); inp.value = ''; renderShoppingList(currentShoppingDays);
+        }
+        function renderShoppingList(days) {
+            currentShoppingDays = days;
+            const c = getClient();
+            const items = [];
+            Object.values(c.meals).forEach(list => list.forEach(m => {
+                const r = appData.recipes.find(x => x.name === m.name);
+                if (r) r.ingredients.forEach(ing => items.push(days === 7 ? `×7 ${ing}` : ing));
+                else items.push(m.name);
+            }));
+            c.customShopping.forEach(x => items.push(`${x.name} (własny)`));
+            document.getElementById('shopping-list-items').innerHTML = items.map(t => `<label class="flex items-center gap-2 p-2.5 rounded-xl bg-brand-dark text-xs"><input type="checkbox" class="accent-[#a3e635]"><span>${t}</span></label>`).join('') || '<p class="text-xs text-gray-400">Brak pozycji.</p>';
+        }
+
+        function openNewSupplementModal() { openModal('supplement-modal'); }
+        function handleSaveSupplement(e) {
+            e.preventDefault();
+            getClient().supplements.push({ id: 's-' + Date.now(), name: document.getElementById('sup-name').value.trim(), dose: document.getElementById('sup-dose').value.trim(), time: document.getElementById('sup-time').value, taken: false });
+            saveData(); closeModal('supplement-modal'); e.target.reset(); renderSupplements(); showToast('Dodano suplement');
+        }
+        function toggleSupplementTaken(id) { const s = getClient().supplements.find(x => x.id === id); if (s) { s.taken = !s.taken; saveData(); renderSupplements(); } }
+
+        function handleAddProgress(e) {
+            e.preventDefault();
+            getClient().progress.push({
+                id: 'p-' + Date.now(),
+                date: document.getElementById('pr-date').value,
+                weight: +document.getElementById('pr-weight').value,
+                chest: +document.getElementById('pr-chest').value,
+                waist: +document.getElementById('pr-waist').value,
+                belly: +document.getElementById('pr-belly').value,
+                biceps: +document.getElementById('pr-biceps').value,
+                thigh: +document.getElementById('pr-thigh').value,
+                calf: +document.getElementById('pr-calf').value
+            });
+            saveData(); closeModal('new-progress-modal'); e.target.reset(); renderProgress(); showToast('Dodano raport');
+        }
+
+        function saveClientGoals() {
+            const c = getClient();
+            c.targets = { kcal: +document.getElementById('setting-kcal').value, p: +document.getElementById('setting-p').value, c: +document.getElementById('setting-c').value, f: +document.getElementById('setting-f').value };
+            c.habits.waterTarget = +document.getElementById('setting-water').value || 3000;
+            c.habits.stepsTarget = +document.getElementById('setting-steps').value || 10000;
+            saveData(); renderAll(); showToast('Zapisano cele klienta');
+        }
+
+        function renderDashboard() {
+            const c = getClient();
+            document.getElementById('dash-client-name').textContent = c.name;
+            document.getElementById('dash-client-goal').textContent = `Cel: ${c.goal}`;
+            const wPct = Math.min(100, Math.round((c.habits.water / c.habits.waterTarget) * 100));
+            const sPct = Math.min(100, Math.round((c.habits.steps / c.habits.stepsTarget) * 100));
+            document.getElementById('habit-water-val').textContent = c.habits.water;
+            document.getElementById('habit-water-target').textContent = `/ ${c.habits.waterTarget} ml`;
+            document.getElementById('habit-water-pct').textContent = `${wPct}%`;
+            document.getElementById('habit-water-bar').style.width = `${wPct}%`;
+            document.getElementById('habit-steps-val').textContent = c.habits.steps.toLocaleString('pl-PL');
+            document.getElementById('habit-steps-target').textContent = `/ ${c.habits.stepsTarget.toLocaleString('pl-PL')} kroków`;
+            document.getElementById('habit-steps-pct').textContent = `${sPct}%`;
+            document.getElementById('habit-steps-bar').style.width = `${sPct}%`;
+
+            document.getElementById('dash-meals-preview').innerHTML = MEAL_NAMES.map(m => {
+                const items = c.meals[m] || [];
+                return `<div class="flex justify-between p-3 rounded-xl bg-brand-dark/70 text-xs"><span class="text-brand-lime font-bold">${m}</span><span class="text-white font-bold">${items.reduce((s, i) => s + i.kcal, 0)} kcal</span></div>`;
+            }).join('');
+            const d = c.workoutDays[0];
+            document.getElementById('dash-workout-preview').innerHTML = d ? d.exercises.map(e => `<div class="flex justify-between p-3 rounded-xl bg-brand-dark/70 text-xs"><span class="text-white font-semibold">${e.name}</span><span class="text-brand-lime font-bold">${e.sets}</span></div>`).join('') : '';
+        }
+
+        function renderDiet() {
+            const c = getClient();
+            const targetKcal = activeDayType === 'DNT' ? Math.max(0, c.targets.kcal - 200) : c.targets.kcal;
+            let eaten = 0, count = 0, total = 0;
+            Object.values(c.meals).forEach(list => list.forEach(i => { total++; if (i.eaten) { count++; eaten += i.kcal; } }));
+            document.getElementById('eaten-count-badge').textContent = `${count} / ${total}`;
+            document.getElementById('eaten-kcal-val').textContent = eaten;
+            document.getElementById('eaten-kcal-target').textContent = `/ ${targetKcal} kcal`;
+            document.getElementById('eaten-kcal-bar').style.width = `${Math.min(100, Math.round((eaten / (targetKcal || 1)) * 100))}%`;
+            const rem = targetKcal - eaten;
+            document.getElementById('rem-kcal-val').textContent = rem;
+            document.getElementById('rem-kcal-bar').style.width = `${Math.max(0, Math.min(100, Math.round((rem / (targetKcal || 1)) * 100)))}%`;
+
+            document.getElementById('meals-container').innerHTML = MEAL_NAMES.map(m => `
+                <div class="print-card bg-brand-card border border-brand-border rounded-2xl p-5 space-y-2">
+                    <h3 class="font-display font-bold text-xl text-white">${m}</h3>
+                    ${(c.meals[m] || []).map(i => `<label class="flex items-center justify-between p-3 rounded-xl bg-brand-dark/70 cursor-pointer"><span class="flex items-center gap-2 text-sm"><input type="checkbox" ${i.eaten ? 'checked' : ''} onchange="toggleMealEaten('${m}','${i.id}')" class="accent-[#a3e635]">${i.name}</span><span class="text-xs font-bold text-brand-lime">${i.kcal} kcal</span></label>`).join('') || '<p class="text-xs text-gray-500">Brak pozycji.</p>'}
+                </div>
+            `).join('');
+        }
+
+        function renderRecipes() {
+            document.getElementById('recipes-grid').innerHTML = appData.recipes.map(r => `<div class="bg-brand-card border border-brand-border rounded-2xl p-5"><span class="text-xs font-bold text-brand-lime">${r.category} • ${r.time}</span><h3 class="font-display font-bold text-xl text-white mt-1">${r.name}</h3><p class="text-xs text-gray-400 mt-2">${r.kcal} kcal • B: ${r.p}g | W: ${r.c}g | T: ${r.f}g</p></div>`).join('');
+        }
+
+        function renderWorkouts() {
+            const c = getClient();
+            const days = c.workoutDays || [];
+            if (!activeWorkoutDayId && days[0]) activeWorkoutDayId = days[0].id;
+            const active = days.find(d => d.id === activeWorkoutDayId) || days[0];
+            document.getElementById('workout-days-tabs').innerHTML = days.map(d => `<button onclick="activeWorkoutDayId='${d.id}';renderWorkouts()" class="px-4 py-2 rounded-xl text-xs font-bold ${active && d.id === active.id ? 'bg-brand-lime text-black' : 'bg-brand-card border border-brand-border text-gray-300'}">${d.name}</button>`).join('');
+            document.getElementById('workout-day-summary-card').innerHTML = active ? `<h3 class="font-display font-bold text-2xl text-white">${active.name}</h3><p class="text-xs text-gray-400">Ćwiczeń: ${active.exercises.length}</p>` : '';
+            document.getElementById('workout-exercises-list').innerHTML = active ? active.exercises.map(e => `<div class="print-card bg-brand-card border border-brand-border rounded-2xl p-5 flex flex-wrap justify-between gap-3"><div><h4 class="font-display font-bold text-xl text-white">${e.name}</h4><p class="text-xs text-amber-400 mt-1">${e.method || ''}</p></div><div class="flex gap-2"><span class="text-xs font-bold text-brand-lime bg-brand-dark px-3 py-1.5 rounded-xl">${e.sets}</span><span class="text-xs text-gray-300 bg-brand-dark px-3 py-1.5 rounded-xl">${e.tempo}</span></div></div>`).join('') : '';
+        }
+
+        function renderSupplements() {
+            const c = getClient();
+            document.getElementById('supplements-container').innerHTML = SUPPLEMENT_TIMES.map(t => `
+                <div class="print-card bg-brand-card border border-brand-border rounded-2xl p-5 space-y-2.5">
+                    <h3 class="font-display font-bold text-lg text-white">${t}</h3>
+                    ${c.supplements.filter(s => s.time === t).map(s => `<label class="flex items-center justify-between p-3 rounded-xl bg-brand-dark/70 cursor-pointer"><span class="flex items-center gap-2 text-sm"><input type="checkbox" ${s.taken ? 'checked' : ''} onchange="toggleSupplementTaken('${s.id}')" class="accent-[#a3e635]">${s.name}</span><span class="text-xs font-bold text-brand-lime">${s.dose}</span></label>`).join('') || '<p class="text-xs text-gray-500">Brak.</p>'}
+                </div>
+            `).join('');
+        }
+
+        function renderProgress() {
+            const c = getClient();
+            const sorted = [...c.progress].sort((a, b) => a.date.localeCompare(b.date));
+            const latest = sorted[sorted.length - 1];
+            document.getElementById('progress-kpi-grid').innerHTML = PROGRESS_METRICS.map(m => `<button onclick="activeProgressMetric='${m.key}';renderProgress()" class="text-left bg-brand-card border ${activeProgressMetric === m.key ? 'border-brand-lime' : 'border-brand-border'} rounded-2xl p-3.5"><span class="text-[10px] text-gray-400 uppercase font-bold">${m.label}</span><div class="font-display font-extrabold text-2xl text-white">${latest ? latest[m.key] : '-'} <span class="text-xs text-gray-400">${m.unit}</span></div></button>`).join('');
+            document.getElementById('progress-metric-tabs').innerHTML = `<button onclick="activeProgressMetric='all';renderProgress()" class="px-3 py-1.5 rounded-lg text-xs font-bold ${activeProgressMetric === 'all' ? 'bg-brand-lime text-black' : 'bg-brand-dark text-gray-300'}">Wszystkie</button>` + PROGRESS_METRICS.map(m => `<button onclick="activeProgressMetric='${m.key}';renderProgress()" class="px-3 py-1.5 rounded-lg text-xs font-bold ${activeProgressMetric === m.key ? 'bg-brand-lime text-black' : 'bg-brand-dark text-gray-300'}">${m.label}</button>`).join('');
+            document.getElementById('progress-table-body').innerHTML = [...sorted].reverse().map(r => `<tr><td class="px-4 py-3">${r.date}</td><td class="px-4 py-3 text-brand-lime font-bold">${r.weight}</td><td class="px-4 py-3">${r.chest}</td><td class="px-4 py-3">${r.waist}</td><td class="px-4 py-3">${r.belly}</td><td class="px-4 py-3">${r.biceps}</td><td class="px-4 py-3">${r.thigh}</td><td class="px-4 py-3">${r.calf}</td></tr>`).join('');
+
+            const ctx = document.getElementById('progressChart').getContext('2d');
+            if (progressChart) progressChart.destroy();
+            const isAll = activeProgressMetric === 'all';
+            const datasets = (isAll ? PROGRESS_METRICS : PROGRESS_METRICS.filter(m => m.key === activeProgressMetric)).map(m => ({
+                label: `${m.label} (${m.unit})`,
+                data: sorted.map(r => r[m.key]),
+                borderColor: m.color,
+                backgroundColor: m.color + '22',
+                tension: 0.35,
+                fill: !isAll
+            }));
+            progressChart = new Chart(ctx, { type: 'line', data: { labels: sorted.map(r => r.date), datasets }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: isAll, labels: { color: '#d1d5db' } } } } });
+        }
+
+        function renderBrandingSettings() {
+            const c = getClient();
+            document.getElementById('setting-kcal').value = c.targets.kcal;
+            document.getElementById('setting-p').value = c.targets.p;
+            document.getElementById('setting-c').value = c.targets.c;
+            document.getElementById('setting-f').value = c.targets.f;
+            document.getElementById('setting-water').value = c.habits.waterTarget;
+            document.getElementById('setting-steps').value = c.habits.stepsTarget;
+        }
+
+        function renderAll() {
+            document.getElementById('client-selector').innerHTML = appData.clients.map(c => `<option value="${c.id}" ${c.id === appData.activeClientId ? 'selected' : ''}>${c.name}</option>`).join('');
+            document.getElementById('recipe-count-badge').textContent = appData.recipes.length;
+            renderDashboard();
+            renderDiet();
+            renderRecipes();
+            renderWorkouts();
+            renderSupplements();
+            renderProgress();
+            renderBrandingSettings();
+            lucide.createIcons();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => { renderAll(); switchTab('dashboard'); });
+    </script>
+</body>
+</html>
